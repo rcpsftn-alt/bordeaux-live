@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bordeaux Live · Tram, bus et BAT³ en direct</title>
+<meta name="description" content="Carte en direct du réseau de Bordeaux Métropole : position des trams, bus et bateaux, prochains passages, info trafic et stations V³.">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+<div id="map"></div>
+
+<aside id="panel" class="panel">
+  <header class="ph">
+    <div class="brand"><span class="dot"></span><h1>Bordeaux<span>Live</span></h1></div>
+    <span id="clock" class="pill live" title="Données temps réel">--:--</span>
+    <button id="collapse" class="icon-btn" aria-label="Réduire le panneau">⌃</button>
+  </header>
+  <div class="pb">
+    <div class="search">
+      <input id="q" type="search" placeholder="Station ou ligne" autocomplete="off" aria-label="Station ou ligne" role="combobox" aria-expanded="false">
+      <ul id="results" class="results" role="listbox"></ul>
+    </div>
+
+    <div id="counts" class="counts"></div>
+
+    <button class="row" id="alertsBtn"><span class="ic warn">⚠</span><span>Info trafic</span><span id="alertsCount" class="muted">…</span><span id="alertsBadges" class="badges"></span><span class="chev">›</span></button>
+    <div id="alertsList" class="drawer" hidden></div>
+
+    <div class="row static"><span class="ic">⟋</span><span>Modes</span></div>
+    <div class="chips" id="modes">
+      <button class="chip on" data-kind="tram">Tram</button>
+      <button class="chip on" data-kind="bus">Bus</button>
+      <button class="chip on" data-kind="bato">BAT³</button>
+    </div>
+    <div class="lines" id="lines"></div>
+
+    <label class="row toggle"><span class="ic bike">🚲</span><span>V³ <small class="muted">· vélos dispo</small></span><input type="checkbox" id="v3"><span class="sw"></span></label>
+  </div>
+</aside>
+
+<div id="card" class="card" hidden></div>
+
+<button id="btn3d" class="fab btn3d" aria-label="Vue en relief (3D)" title="Vue en relief (3D)">3D</button>
+<button id="theme" class="fab theme" aria-label="Changer de thème">◐</button>
+<div id="onboardHint" class="hint" hidden>Vue embarquée · glisser la carte pour quitter</div>
+<div id="status" class="status" role="status">Chargement de la carte…</div>
+<div class="tip">Astuce : double-clic sur un véhicule pour monter à bord en 3D</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
