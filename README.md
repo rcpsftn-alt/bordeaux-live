@@ -38,7 +38,7 @@ python3 tools/build_network.py
 python3 tools/build_timetable.py
 ```
 
-⚠️ Les horaires ne couvrent que les 14 jours qui suivent leur génération : relancer `build_timetable.py` au moins une fois par semaine.
+Les horaires ne couvrent que les 14 jours qui suivent leur génération. Sur GitHub, la tâche `.github/workflows/data.yml` les régénère et republie le site chaque nuit (lançable aussi à la main depuis l’onglet Actions).
 
 ## Déployer
 

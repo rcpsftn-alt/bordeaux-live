@@ -1,0 +1,39 @@
+name: Mise à jour des données TBM
+
+on:
+  schedule:
+    - cron: "30 2 * * *"   # chaque nuit vers 3h30 (heure de Paris en hiver)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Télécharger le GTFS TBM
+        run: curl -sSfL -o /tmp/gtfs.zip "https://bdx.mecatran.com/utw/ws/gtfsfeed/static/bordeaux?apiKey=opendata-bordeaux-metropole-flux-gtfs-rt"
+      - name: Régénérer réseau et horaires
+        env:
+          TZ: Europe/Paris
+        run: |
+          python3 tools/build_network.py /tmp/gtfs.zip
+          python3 tools/build_timetable.py /tmp/gtfs.zip
+      - name: Publier si changement
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then echo "Aucun changement"; exit 0; fi
+          git commit -m "Données TBM du $(date +%F)"
+          git push
+          # un push fait avec GITHUB_TOKEN ne relance pas toujours Pages : on demande la publication explicitement
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
