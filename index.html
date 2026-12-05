@@ -25,6 +25,23 @@
 
     <div id="counts" class="counts"></div>
 
+    <button class="row" id="planBtn"><span class="ic route">⇄</span><span>Itinéraire</span><span class="chev">›</span></button>
+    <div id="planner" class="planner" hidden>
+      <div class="pl-fields">
+        <div class="pl-field"><span class="pl-dot a"></span><input id="plFrom" type="search" placeholder="Départ" autocomplete="off" aria-label="Départ"><ul class="results" role="listbox"></ul></div>
+        <div class="pl-field"><span class="pl-dot b"></span><input id="plTo" type="search" placeholder="Arrivée" autocomplete="off" aria-label="Arrivée"><ul class="results" role="listbox"></ul></div>
+        <button id="plSwap" class="pl-swap" aria-label="Inverser départ et arrivée" title="Inverser">⇅</button>
+      </div>
+      <div class="pl-when">
+        <select id="plMode" aria-label="Heure de départ"><option value="now">Partir maintenant</option><option value="dep">Partir à…</option></select>
+        <input id="plTime" type="datetime-local" aria-label="Date et heure de départ" hidden>
+      </div>
+      <div class="pl-actions"><button id="plGo" class="btn on">Rechercher</button><button id="plFav" class="star" hidden>☆</button></div>
+      <div id="plResults" class="pl-results"></div>
+    </div>
+
+    <div id="favs" class="favs" hidden></div>
+
     <button class="row" id="alertsBtn"><span class="ic warn">⚠</span><span>Info trafic</span><span id="alertsCount" class="muted">…</span><span id="alertsBadges" class="badges"></span><span class="chev">›</span></button>
     <div id="alertsList" class="drawer" hidden></div>
 
@@ -46,9 +63,11 @@
 <button id="theme" class="fab theme" aria-label="Changer de thème">◐</button>
 <div id="onboardHint" class="hint" hidden>Vue embarquée · glisser la carte pour quitter</div>
 <div id="status" class="status" role="status">Chargement de la carte…</div>
-<div class="tip">Astuce : double-clic sur un véhicule pour monter à bord en 3D</div>
+<div class="tip">Astuce : double-clic sur un véhicule pour monter à bord en 3D · clic droit sur la carte pour un itinéraire</div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="app.js"></script>
+<script src="favs.js"></script>
+<script src="planner.js"></script>
 </body>
 </html>

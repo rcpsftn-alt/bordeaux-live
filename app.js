@@ -153,6 +153,9 @@ function buildPath(routeId, a, b) {
   return { pts, cum };
 }
 
+/* Espace partagé avec favs.js et planner.js */
+const BL = window.BL = window.BL || {};
+
 /* ---------------- État ---------------- */
 let NET, ROUTES = {}, STOPS = {}, CHILD = {}, SHAPES_M = {};
 let map, styleReady = false;
@@ -251,6 +254,7 @@ function addLayers() {
     paint: { 'text-color': ['get', 'tcolor'], 'text-opacity': ['step', ['zoom'], 0, 12, 1] } });
 
   applyFilters(); apply3dZoomRange();
+  BL.onStyle?.();
   if (v3Stations.length) renderV3();
 }
 
@@ -430,6 +434,7 @@ function renderVehicleCard() {
   $('#onboardBtn').onclick = () => state.onboard === v.id ? stopOnboard() : startOnboard(v.id);
   $('#followBtn').onclick = () => { if (state.onboard) stopOnboard(true); state.follow = state.follow === v.id ? null : v.id; if (state.follow) map.easeTo({ zoom: Math.max(map.getZoom(), 15) }); renderVehicleCard(); };
   $('#lineBtn').onclick = () => focusLine(v.route, true);
+  BL.onVehicleCard?.(v, $('#card .hd'));
 }
 
 let tuCache = { at: 0, p: null };
@@ -438,34 +443,42 @@ async function getTripUpdates() {
   tuCache = { at: Date.now(), p: fetchFeed('realtime').then((f) => f.updates).catch((e) => { tuCache.at = 0; throw e; }) };
   return tuCache.p;
 }
+/* Prochains passages à une station, d'après le flux trip updates */
+function departures(sid, ups) {
+  const s = STOPS[sid]; if (!s) return [];
+  const kids = new Set(s.c), now = nowS(), deps = [];
+  for (const u of ups) {
+    if (!ROUTES[u.route]) continue;
+    const last = u.stus[u.stus.length - 1];
+    for (const st of u.stus) {
+      if (!kids.has(st.stop) || st.rel === 1 || st === last) continue;
+      const ev = st.dep || st.arr; if (!ev?.time || ev.time < now - 30) continue;
+      deps.push({ route: u.route, time: ev.time, to: STOPS[CHILD[last.stop]]?.name || '' });
+    }
+  }
+  return deps.sort((a, b) => a.time - b.time);
+}
+function fmtWait(time) {
+  const m = Math.round((time - nowS()) / 60);
+  return m <= 0 ? 'à quai' : m < 60 ? `${m} min` : new Date(time * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+const depItem = (d) => `<li>${badge(d.route)}<span class="to">${esc(d.to)}</span><span class="min rt">${fmtWait(d.time)}</span></li>`;
+
 function selectStop(sid, fly) {
   const s = STOPS[sid]; if (!s) return;
   clearInterval(state.depTimer);
   state.sel = { type: 'stop', id: sid }; state.follow = null;
   if (fly) map.flyTo({ center: [s.lon, s.lat], zoom: Math.max(map.getZoom(), 15.5) });
-  const draw = (body) => openCard(`<div class="hd"><h2>${esc(s.name)}</h2></div><div class="lines-served">${s.r.map((r) => badge(r)).join('')}</div>${body}`);
+  const draw = (body) => {
+    openCard(`<div class="hd"><h2>${esc(s.name)}</h2></div><div class="lines-served">${s.r.map((r) => badge(r)).join('')}</div><div class="st-actions"></div>${body}`);
+    BL.onStationCard?.(sid, $('#card .st-actions'));
+  };
   draw('<p class="muted">Chargement des prochains passages…</p>');
   const load = async () => {
     try {
       const ups = await getTripUpdates();
       if (state.sel?.id !== sid) return;
-      const kids = new Set(s.c), now = nowS(), deps = [];
-      for (const u of ups) {
-        if (!ROUTES[u.route]) continue;
-        const last = u.stus[u.stus.length - 1];
-        for (let i = 0; i < u.stus.length; i++) {
-          const st = u.stus[i];
-          if (!kids.has(st.stop) || st.rel === 1 || st === last) continue;
-          const ev = st.dep || st.arr; if (!ev?.time || ev.time < now - 30) continue;
-          deps.push({ route: u.route, time: ev.time, to: STOPS[CHILD[last.stop]]?.name || '' });
-        }
-      }
-      deps.sort((a, b) => a.time - b.time);
-      const list = deps.slice(0, 14).map((d) => {
-        const m = Math.round((d.time - now) / 60);
-        const t = m <= 0 ? 'à quai' : m < 60 ? `${m} min` : new Date(d.time * 1000).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        return `<li>${badge(d.route)}<span class="to">${esc(d.to)}</span><span class="min rt">${t}</span></li>`;
-      }).join('');
+      const list = departures(sid, ups).slice(0, 14).map(depItem).join('');
       draw(list ? `<ul class="deps">${list}</ul>` : '<p class="muted">Aucun passage prévu prochainement.</p>');
     } catch (e) { console.error(e); draw('<p class="muted">Prochains passages indisponibles.</p>'); }
   };
@@ -614,7 +627,11 @@ async function init() {
     pollV3(); };
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#card').hidden) closeCard(); });
 
+  Object.assign(BL, { NET, ROUTES, STOPS, CHILD, SHAPES_M, map, state, vehicles, badge, esc, norm, nowS, setStatus, fetchFeed,
+    getTripUpdates, departures, depItem, fmtWait, selectStop, selectVehicle, focusLine, closeCard, openCard, toM, toLL, project, pointAt,
+    get alerts() { return alerts; } });
   renderLines(); setupSearch();
+  BL.onReady?.forEach((f) => { try { f(); } catch (e) { console.error(e); } });
   setInterval(() => { $('#clock').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); }, 1000);
   $('#clock').textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 

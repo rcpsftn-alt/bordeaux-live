@@ -4,6 +4,10 @@ Carte en direct du réseau TBM (Bordeaux Métropole) : trams A–F, bus, BAT³, 
 
 Bouton **3D** : carte inclinée, bâtiments en relief, véhicules en volume. Double-clic sur un véhicule (ou bouton « Vue embarquée ») pour le suivre caméra dans son sens de marche ; glisser la carte pour quitter.
 
+**Itinéraire** : calcul local (algorithme RAPTOR) sur les horaires théoriques TBM des 14 prochains jours, avec les retards temps réel quand ils sont connus. Départ/arrivée depuis la recherche, « Ma position », une fiche station ou un clic droit sur la carte.
+
+**Favoris** (stockés dans le navigateur) : lignes (véhicules en service, perturbations), stations (prochains passages) et trajets enregistrés.
+
 Site 100 % statique : le navigateur interroge directement les flux open data de Bordeaux Métropole (CORS ouvert, clé publique open data).
 
 | Donnée | Source |
@@ -13,6 +17,7 @@ Site 100 % statique : le navigateur interroge directement les flux open data de 
 | Info trafic | GTFS-RT `alerts` |
 | Vélos V³ | GBFS v3 `station_information` / `station_status` |
 | Lignes, tracés, arrêts | GTFS statique → `data/network.json` |
+| Horaires (itinéraires) | GTFS statique → `data/timetable.json` (14 jours) |
 | Fond de carte | CARTO Dark Matter / Positron (OpenStreetMap) |
 | Bâtiments 3D | OpenFreeMap (tuiles OpenMapTiles, hauteurs OSM) |
 
@@ -30,7 +35,10 @@ Puis ouvrir http://localhost:8765.
 
 ```bash
 python3 tools/build_network.py
+python3 tools/build_timetable.py
 ```
+
+⚠️ Les horaires ne couvrent que les 14 jours qui suivent leur génération : relancer `build_timetable.py` au moins une fois par semaine.
 
 ## Déployer
 

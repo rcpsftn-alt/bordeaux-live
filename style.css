@@ -114,6 +114,71 @@ body[data-theme=dark] .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter
 .maplibregl-ctrl-attrib{background:transparent!important;font-size:10px}
 body[data-theme=dark] .maplibregl-ctrl-attrib a{color:#777}
 
+/* ---- Favoris ---- */
+.star{width:30px;height:30px;border-radius:9px;font-size:17px;line-height:1;color:var(--muted);flex:none}
+.star:hover{background:var(--hover)}
+.star.on{color:var(--accent)}
+.card .hd .star{margin-left:auto;margin-right:26px}
+.st-actions{display:flex;gap:6px;align-items:center;margin:10px 0 2px}
+.btn.sm{padding:5px 10px;font-size:12px}
+.favs{margin:2px 0 6px}
+.fav-empty{margin:0 6px 6px;font-size:12px}
+.fav-lines{display:flex;flex-wrap:wrap;gap:6px;margin:0 4px 6px}
+.fav-line{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.fav-line:hover{background:var(--hover)}
+.fav-line .warn{color:var(--accent)}
+.fav-st,.fav-trip{display:flex;align-items:center;gap:8px;margin:0 4px;padding:6px 4px;border-top:1px solid var(--line)}
+.fav-st{flex-wrap:wrap}
+.fav-name{font-weight:600;text-align:left;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav-name:hover{color:var(--accent)}
+.fav-deps{display:flex;gap:8px;flex-basis:100%;order:3;font-size:12px;flex-wrap:wrap}
+.fd{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.x{color:var(--muted);width:22px;height:22px;border-radius:6px;font-size:11px;opacity:.6}
+.x:hover{opacity:1;background:var(--hover)}
+
+/* ---- Itinéraire ---- */
+#planBtn.open{background:var(--hover)}
+.row .ic.route{color:var(--accent)}
+.planner{margin:0 4px 8px;padding:8px;border-radius:12px;border:1px solid var(--line)}
+.pl-fields{position:relative;padding-right:34px}
+.pl-field{position:relative;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pl-field input{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--hover);color:var(--fg);font:inherit;outline:none}
+.pl-field input:focus{border-color:var(--accent)}
+.pl-field .results{left:18px}
+.pl-field .results .ic{width:16px;color:var(--accent)}
+.pl-dot{width:10px;height:10px;border-radius:50%;flex:none;border:2.5px solid var(--fg)}
+.pl-dot.b{background:var(--accent);border-color:var(--accent)}
+.pl-swap{position:absolute;right:0;top:50%;transform:translateY(-60%);width:28px;height:28px;border-radius:8px;font-size:16px;color:var(--muted)}
+.pl-swap:hover{background:var(--hover);color:var(--fg)}
+.pl-when{display:flex;gap:6px;margin:2px 0 8px 18px;flex-wrap:wrap}
+.pl-when select,.pl-when input{padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--hover);color:var(--fg);font:inherit;font-size:12px;color-scheme:dark}
+body[data-theme=light] .pl-when select,body[data-theme=light] .pl-when input{color-scheme:light}
+.pl-actions{display:flex;gap:6px;align-items:center;margin-left:18px}
+.pl-results{margin-top:8px}
+.pl-results>p{font-size:12px;margin:6px 2px}
+.pl-opt{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:10px;border:1px solid transparent;margin-bottom:4px}
+.pl-opt:hover{background:var(--hover)}
+.pl-opt.sel{border-color:var(--line);background:var(--hover)}
+.pl-top{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums}
+.pl-dur{font-weight:700}
+.pl-legs{display:flex;align-items:center;gap:3px;flex-wrap:wrap;margin:5px 0 3px}
+.pl-legs .sep{color:var(--muted);font-size:11px}
+.walk{font-size:13px}
+.walk small{font-size:10px;color:var(--muted);margin-left:1px}
+.pl-sub{font-size:12px}
+.rt{font-size:11px;font-weight:700;color:#3ddc84;white-space:nowrap}
+.rt.late{color:#f0a030}
+.rt.ok{color:#3ddc84}
+.pl-steps{list-style:none;margin:8px 0 2px;padding:0 0 0 2px;font-size:12.5px}
+.pl-steps .lg{display:flex;gap:10px;padding:5px 0;border-left:2px solid var(--line);padding-left:10px;margin-left:4px}
+.pl-steps .lg.ride{border-left-color:var(--accent)}
+.pl-steps .t{font-variant-numeric:tabular-nums;font-weight:600;min-width:38px}
+.pl-note{font-size:11px!important}
+.ctx-pop .maplibregl-popup-content{padding:4px;border-radius:10px;background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+.ctx-pop .maplibregl-popup-tip{display:none}
+.ctx button{display:block;width:100%;text-align:left;padding:7px 12px;border-radius:7px;font-size:13px}
+.ctx button:hover{background:var(--hover)}
+
 @media (max-width:700px){
   .panel{width:auto;right:12px}
   .card{left:12px;right:12px;width:auto;top:auto;bottom:12px;max-height:55%}
