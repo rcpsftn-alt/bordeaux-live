@@ -190,6 +190,35 @@ async function plan(from, to, day, t0) {
   }
   return { A, B, options: kept };
 }
+/* Itinéraire avec une étape : on enchaîne deux calculs (départ → étape, puis étape → arrivée
+   en repartant après le temps passé sur place). Chaque option du 1er tronçon reçoit le meilleur 2e tronçon. */
+async function planVia(from, via, to, day, t0, stay) {
+  const r1 = await plan(from, via, day, t0);
+  const out = { A: r1.A, V: r1.B, B: null, options: [] };
+  const seen = new Set();
+  for (const o1 of r1.options.slice(0, 4)) {
+    const r2 = await plan(via, to, day, o1.arr + stay);
+    out.B = r2.B;
+    const o2 = r2.options[0]; if (!o2) continue;
+    const sig = [...o1.legs, ...o2.legs].filter((l) => l.type === 'ride').map((l) => l.trip).join('|') + '#' + o2.dep;
+    if (seen.has(sig)) continue; seen.add(sig);
+    out.options.push(joinOpts(r1, r2, o1, o2));
+  }
+  if (!out.B) out.B = await resolve(to);
+  out.options.sort((a, b) => a.arr - b.arr || a.rides - b.rides);
+  return out;
+}
+function joinOpts(r1, r2, o1, o2) {
+  const ll = (P) => [P.lon, P.lat];
+  const mark = (legs, A, B, toVia) => legs.map((l) => {
+    const c = { ...l };
+    if (c.type === 'walk') { if (c.start || c.direct) c.fromLL = ll(A); if (c.end || c.direct) { c.toLL = ll(B); if (toVia) c.toVia = true; } }
+    return c;
+  });
+  const stayLeg = { type: 'stay', dep: o1.arr, arr: o2.dep, w: o2.dep - o1.arr, label: r1.B.label, ll: ll(r1.B) };
+  return { legs: [...mark(o1.legs, r1.A, r1.B, true), stayLeg, ...mark(o2.legs, r2.A, r2.B, false)],
+    dep: o1.dep, arr: o2.arr, rides: o1.rides + o2.rides, via: true, stay: stayLeg.w };
+}
 function endpoints(P) {
   const m = new Map();
   for (const [i, d] of TT.near(P.m, MAX_ACCESS)) m.set(i, walkS(d));
@@ -255,8 +284,10 @@ function drawOption(res, o, fit = true) {
   const feats = [], ll = (i) => { const s = BL.STOPS[TT.stations[i]]; return [s.lon, s.lat]; };
   const A = [res.A.lon, res.A.lat], B = [res.B.lon, res.B.lat];
   o.legs.forEach((l, k) => {
-    if (l.type === 'walk') {
-      const from = l.direct || l.start ? A : ll(l.from), to = l.direct || l.end ? B : ll(l.to);
+    if (l.type === 'stay') {
+      feats.push({ type: 'Feature', properties: { t: 'end', color: '#9b8cff' }, geometry: { type: 'Point', coordinates: l.ll } });
+    } else if (l.type === 'walk') {
+      const from = l.fromLL || (l.direct || l.start ? A : ll(l.from)), to = l.toLL || (l.direct || l.end ? B : ll(l.to));
       feats.push({ type: 'Feature', properties: { t: 'walk' }, geometry: { type: 'LineString', coordinates: [from, to] } });
     } else {
       const color = BL.ROUTES[l.route]?.color || '#888';
@@ -283,7 +314,14 @@ function dimNetwork(on) {
 function clearPlan() { planGeo = EMPTY; BL.map.getSource('plan')?.setData(EMPTY); dimNetwork(false); }
 
 /* ---------------- Interface ---------------- */
-const places = { from: null, to: null };
+const places = { from: null, to: null, via: null };
+const FIELD = { from: '#plFrom', to: '#plTo', via: '#plVia' };
+const viaOn = () => !$('#plViaRow').hidden;
+function showVia(on) {
+  $('#plViaRow').hidden = !on; $('#plViaAdd').hidden = on;
+  if (!on) { places.via = null; $('#plVia').value = ''; if (places.from && places.to) search(); }
+  else $('#plVia').focus();
+}
 let lastRes = null, lastDay = null, selOpt = 0;
 
 function placeFromStation(sid) {
@@ -298,7 +336,7 @@ function nearestStationName(lon, lat) {
 }
 function setPlace(which, p) {
   places[which] = p;
-  const inp = $(which === 'from' ? '#plFrom' : '#plTo'); inp.value = p ? p.label : '';
+  const inp = $(FIELD[which]); inp.value = p ? p.label : '';
   updateFavBtn();
 }
 function openPlanner(show = true) {
@@ -333,8 +371,7 @@ function setupField(inputSel, which) {
   };
   const pick = (i) => { const it = items[i]; if (!it) return; ul.classList.remove('open');
     setPlace(which, it.geo ? { label: 'Ma position', geo: true } : placeFromStation(it.sid));
-    if (places.from && places.to) search(); else $(which === 'from' ? '#plTo' : '#plFrom').focus(); };
-  inp.addEventListener('input', () => { places[which] = null; updateFavBtn(); run(); });
+    if (places.from && places.to) search(); else $(which === 'from' ? '#plTo' : '#plFrom').focus(); };  inp.addEventListener('input', () => { places[which] = null; updateFavBtn(); run(); });
   inp.addEventListener('focus', () => { inp.select(); run(); });
   inp.addEventListener('blur', () => setTimeout(() => ul.classList.remove('open'), 150));
   inp.addEventListener('keydown', (e) => {
@@ -365,7 +402,9 @@ async function search() {
     const day = t.days.indexOf(ymd);
     if (day < 0) throw new Error('Horaires disponibles du ' + fmtDay(t.days[0]) + ' au ' + fmtDay(t.days[t.days.length - 1]) + '.');
     const t0 = performance.now();
-    const res = await plan(places.from, places.to, day, secs);
+    const res = viaOn() && places.via
+      ? await planVia(places.from, places.via, places.to, day, secs, +$('#plStay').value)
+      : await plan(places.from, places.to, day, secs);
     console.debug('itinéraire calculé en', Math.round(performance.now() - t0), 'ms');
     lastRes = res; lastDay = ymd; selOpt = 0;
     if (!res.options.length) { out.innerHTML = '<p class="muted">Aucun itinéraire trouvé à cette heure.</p>'; clearPlan(); return; }
@@ -377,7 +416,7 @@ async function search() {
 const fmtDay = (ymd) => new Date(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const stName = (i) => BL.esc(BL.STOPS[TT.stations[i]]?.name || '');
 function legSummary(o) {
-  return o.legs.map((l) => l.type === 'ride' ? BL.badge(l.route) : `<span class="walk" title="Marche">🚶${l.w >= 180 || o.walkOnly ? `<small>${Math.round(l.w / 60)}</small>` : ''}</span>`).join('<span class="sep">›</span>');
+  return o.legs.map((l) => l.type === 'ride' ? BL.badge(l.route) : l.type === 'stay' ? `<span class="walk" title="Étape">◆<small>${Math.round(l.w / 60)}</small></span>` : `<span class="walk" title="Marche">🚶${l.w >= 180 || o.walkOnly ? `<small>${Math.round(l.w / 60)}</small>` : ''}</span>`).join('<span class="sep">›</span>');
 }
 function rtTag(l) {
   if (l.delay == null) return '';
@@ -396,7 +435,7 @@ function renderResults(fit = true) {
     return `<button class="pl-opt ${i === selOpt ? 'sel' : ''}" data-i="${i}">
       <div class="pl-top"><b>${hhmm(o.dep)} → ${hhmm(o.arr)}</b><span class="pl-dur">${dur(o.arr - o.dep)}</span></div>
       <div class="pl-legs">${legSummary(o)}</div>
-      <div class="pl-sub muted">${o.walkOnly ? 'À pied' : `${first ? stName(first.from) : ''}${when ? ' · ' + when : ''}${o.rides > 1 ? ` · ${o.rides - 1} corresp.` : ''}`} ${first ? rtTag(first) : ''}</div>
+      <div class="pl-sub muted">${o.walkOnly ? 'À pied' : `${first ? stName(first.from) : ''}${when ? ' · ' + when : ''}${o.via ? ` · étape ${dur(o.stay)}` : o.rides > 1 ? ` · ${o.rides - 1} corresp.` : ''}`} ${first ? rtTag(first) : ''}</div>
       ${i === selOpt ? details(o) : ''}</button>`;
   }).join('');
   $('#plResults').innerHTML = (lastDay !== paris(new Date()).ymd ? `<p class="muted pl-day">${fmtDay(lastDay)}</p>` : '') + html +
@@ -405,7 +444,8 @@ function renderResults(fit = true) {
 }
 function details(o) {
   const rows = o.legs.map((l) => {
-    if (l.type === 'walk') return `<li class="lg walk"><span class="t">${hhmm(l.dep)}</span><span>🚶 Marcher ${dur(l.w)}${l.start ? ' jusqu\'à l\'arrêt' : l.end ? ' jusqu\'à destination' : l.direct ? '' : ' (correspondance)'}</span></li>`;
+    if (l.type === 'stay') return `<li class="lg stay"><span class="t">${hhmm(l.dep)}</span><span>◆ Étape à <b>${BL.esc(l.label)}</b><br><span class="muted">${dur(l.w)} sur place · on repart à ${hhmm(l.arr)}</span></span></li>`;
+    if (l.type === 'walk') return `<li class="lg walk"><span class="t">${hhmm(l.dep)}</span><span>🚶 Marcher ${dur(l.w)}${l.toVia ? ' jusqu\'à l\'étape' : l.start ? ' jusqu\'à l\'arrêt' : l.end ? ' jusqu\'à destination' : l.direct ? '' : ' (correspondance)'}</span></li>`;
     return `<li class="lg ride"><span class="t">${hhmm(l.dep)}</span><span>${BL.badge(l.route)} <b>${stName(l.from)}</b> ${rtTag(l)}<br><span class="muted">direction ${BL.esc(l.head)} · ${l.stops} arrêt${l.stops > 1 ? 's' : ''}</span></span></li>
       <li class="lg off"><span class="t">${hhmm(l.arr)}</span><span>Descendre à <b>${stName(l.to)}</b></span></li>`;
   }).join('');
@@ -428,7 +468,10 @@ BL.onStyle = () => { addPlanLayers(); if (planGeo !== EMPTY) dimNetwork(true); }
 (BL.onReady = BL.onReady || []).push(() => {
   if (BL.map.isStyleLoaded() && BL.map.getLayer('veh')) addPlanLayers(); // sinon : via BL.onStyle
   $('#planBtn').onclick = () => openPlanner($('#planner').hidden);
-  setupField('#plFrom', 'from'); setupField('#plTo', 'to');
+  setupField('#plFrom', 'from'); setupField('#plTo', 'to'); setupField('#plVia', 'via');
+  $('#plViaAdd').onclick = () => showVia(true);
+  $('#plViaDel').onclick = () => showVia(false);
+  $('#plStay').onchange = () => { if (places.from && places.to) search(); };
   $('#plSwap').onclick = () => { const a = places.from; setPlace('from', places.to); setPlace('to', a); if (places.from && places.to) search(); };
   $('#plMode').onchange = () => { $('#plTime').hidden = $('#plMode').value === 'now'; if (places.from && places.to) search(); };
   $('#plTime').onchange = () => { if (places.from && places.to) search(); };
@@ -444,8 +487,9 @@ BL.onStyle = () => { addPlanLayers(); if (planGeo !== EMPTY) dimNetwork(true); }
     popup?.remove();
     const { lng, lat } = e.lngLat, label = nearestStationName(lng, lat);
     const div = document.createElement('div'); div.className = 'ctx';
-    div.innerHTML = `<button data-w="from">Partir d'ici</button><button data-w="to">Arriver ici</button>`;
+    div.innerHTML = `<button data-w="from">Partir d'ici</button><button data-w="via">Faire une étape ici</button><button data-w="to">Arriver ici</button>`;
     div.onclick = (ev) => { const w = ev.target.dataset.w; if (!w) return; popup.remove(); openPlanner(true);
+      if (w === 'via') { $('#plViaRow').hidden = false; $('#plViaAdd').hidden = true; }
       setPlace(w, { label, lat, lon: lng }); if (w === 'to' && !places.from) setPlace('from', { label: 'Ma position', geo: true });
       if (places.from && places.to) search(); };
     popup = new maplibregl.Popup({ closeButton: false, className: 'ctx-pop', offset: 6 }).setLngLat(e.lngLat).setDOMContent(div).addTo(BL.map);

@@ -148,6 +148,12 @@ body[data-theme=dark] .maplibregl-ctrl-attrib a{color:#777}
 .pl-field .results .ic{width:16px;color:var(--accent)}
 .pl-dot{width:10px;height:10px;border-radius:50%;flex:none;border:2.5px solid var(--fg)}
 .pl-dot.b{background:var(--accent);border-color:var(--accent)}
+.pl-dot.v{width:9px;height:9px;border-radius:2px;transform:rotate(45deg);border-color:#9b8cff;background:#9b8cff}
+.pl-via select{padding:6px 4px;border-radius:8px;border:1px solid var(--line);background:var(--hover);color:var(--fg);font:inherit;font-size:12px;color-scheme:dark}
+body[data-theme=light] .pl-via select{color-scheme:light}
+.pl-del{width:24px;height:24px;border-radius:7px;color:var(--muted);flex:none}
+.pl-del:hover{background:var(--hover);color:var(--fg)}
+.pl-steps .lg.stay{border-left-color:#9b8cff}
 .pl-swap{position:absolute;right:0;top:50%;transform:translateY(-60%);width:28px;height:28px;border-radius:8px;font-size:16px;color:var(--muted)}
 .pl-swap:hover{background:var(--hover);color:var(--fg)}
 .pl-when{display:flex;gap:6px;margin:2px 0 8px 18px;flex-wrap:wrap}

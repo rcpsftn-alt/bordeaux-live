@@ -29,6 +29,9 @@
     <div id="planner" class="planner" hidden>
       <div class="pl-fields">
         <div class="pl-field"><span class="pl-dot a"></span><input id="plFrom" type="search" placeholder="Départ" autocomplete="off" aria-label="Départ"><ul class="results" role="listbox"></ul></div>
+        <div class="pl-field pl-via" id="plViaRow" hidden><span class="pl-dot v"></span><input id="plVia" type="search" placeholder="Étape (ex. Gambetta)" autocomplete="off" aria-label="Étape"><ul class="results" role="listbox"></ul>
+          <select id="plStay" aria-label="Temps sur place à l'étape" title="Temps sur place"><option value="300">5 min</option><option value="600">10 min</option><option value="900" selected>15 min</option><option value="1200">20 min</option><option value="1800">30 min</option><option value="2700">45 min</option><option value="3600">1 h</option></select>
+          <button id="plViaDel" class="pl-del" aria-label="Retirer l'étape" title="Retirer l'étape">✕</button></div>
         <div class="pl-field"><span class="pl-dot b"></span><input id="plTo" type="search" placeholder="Arrivée" autocomplete="off" aria-label="Arrivée"><ul class="results" role="listbox"></ul></div>
         <button id="plSwap" class="pl-swap" aria-label="Inverser départ et arrivée" title="Inverser">⇅</button>
       </div>
@@ -36,7 +39,7 @@
         <select id="plMode" aria-label="Heure de départ"><option value="now">Partir maintenant</option><option value="dep">Partir à…</option></select>
         <input id="plTime" type="datetime-local" aria-label="Date et heure de départ" hidden>
       </div>
-      <div class="pl-actions"><button id="plGo" class="btn on">Rechercher</button><button id="plFav" class="star" hidden>☆</button></div>
+      <div class="pl-actions"><button id="plGo" class="btn on">Rechercher</button><button id="plViaAdd" class="btn sm" title="Ajouter un arrêt en chemin">+ Étape</button><button id="plFav" class="star" hidden>☆</button></div>
       <div id="plResults" class="pl-results"></div>
     </div>
 
