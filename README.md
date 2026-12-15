@@ -36,7 +36,10 @@ Puis ouvrir http://localhost:8765.
 ```bash
 python3 tools/build_network.py
 python3 tools/build_timetable.py
+python3 tools/build_regional.py gtfs_regional.zip   # cars régionaux de Gironde (471, 472…), optionnel
 ```
+
+Les cars régionaux (GTFS « Réseau interurbain - Gironde (33) » sur transport.data.gouv.fr) sont ajoutés autour de la métropole : l'itinéraire peut finir à Tresses, Créon, Branne… Horaires théoriques uniquement, et attention : au-delà de la métropole il faut un billet Cars Régionaux.
 
 Les horaires ne couvrent que les 14 jours qui suivent leur génération. Sur GitHub, la tâche `.github/workflows/data.yml` les régénère et republie le site chaque nuit (lançable aussi à la main depuis l’onglet Actions).
 

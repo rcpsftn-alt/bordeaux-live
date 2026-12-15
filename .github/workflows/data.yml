@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 2 * * *"   # chaque nuit vers 3h30 (heure de Paris en hiver)
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - ".github/workflows/data.yml"
 
 permissions:
   contents: write
@@ -25,6 +30,16 @@ jobs:
         run: |
           python3 tools/build_network.py /tmp/gtfs.zip
           python3 tools/build_timetable.py /tmp/gtfs.zip
+      - name: Ajouter les cars régionaux de Gironde (471, 472…)
+        env:
+          TZ: Europe/Paris
+        run: |
+          # jeu « Réseau interurbain - Gironde (33) » sur transport.data.gouv.fr ; en cas d'échec on garde TBM seul
+          if curl -sSfL -o /tmp/gtfs_regional.zip "https://transport.data.gouv.fr/resources/82338/download"; then
+            python3 tools/build_regional.py /tmp/gtfs_regional.zip
+          else
+            echo "::warning::GTFS cars régionaux indisponible, données TBM seules"
+          fi
       - name: Publier si changement
         run: |
           git config user.name "github-actions[bot]"
