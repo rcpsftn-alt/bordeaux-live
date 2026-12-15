@@ -262,12 +262,14 @@ function applyFilters() {
   if (!styleReady) return;
   const kinds = [...state.kinds];
   const base = ['in', ['get', 'kind'], ['literal', kinds]];
-  const f = state.focus ? ['all', base, ['==', ['get', 'rid'], state.focus]] : base;
+  // itinéraire affiché : seulement les lignes empruntées (et leurs véhicules)
+  const only = state.planRoutes ? ['in', ['get', 'rid'], ['literal', state.planRoutes]] : null;
+  const f = only ? ['all', base, only] : state.focus ? ['all', base, ['==', ['get', 'rid'], state.focus]] : base;
   for (const id of ['lines-bus', 'lines-bato', 'lines-tram-casing', 'lines-tram']) {
     const k = id.split('-')[1];
     map.setFilter(id, ['all', ['==', ['get', 'kind'], k], f]);
   }
-  const vf = state.focus ? ['==', ['get', 'rid'], state.focus] : base;
+  const vf = only || (state.focus ? ['==', ['get', 'rid'], state.focus] : base);
   map.setFilter('veh', vf);
   map.setFilter('veh-dir', ['all', ['==', ['get', 'moving'], 1], vf]);
   map.setFilter('veh-label', ['all', ['any', ['==', ['get', 'kind'], 'tram'], ['>=', ['zoom'], 14.5]], vf]);
@@ -628,7 +630,7 @@ async function init() {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#card').hidden) closeCard(); });
 
   Object.assign(BL, { NET, ROUTES, STOPS, CHILD, SHAPES_M, map, state, vehicles, badge, esc, norm, nowS, setStatus, fetchFeed,
-    getTripUpdates, departures, depItem, fmtWait, selectStop, selectVehicle, focusLine, closeCard, openCard, toM, toLL, project, pointAt,
+    getTripUpdates, departures, depItem, fmtWait, selectStop, selectVehicle, focusLine, closeCard, openCard, toM, toLL, project, pointAt, applyFilters,
     get alerts() { return alerts; } });
   renderLines(); setupSearch();
   BL.onReady?.forEach((f) => { try { f(); } catch (e) { console.error(e); } });

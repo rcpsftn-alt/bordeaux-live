@@ -300,16 +300,22 @@ function drawOption(res, o, fit = true) {
   feats.push({ type: 'Feature', properties: { t: 'end', color: '#111' }, geometry: { type: 'Point', coordinates: B } });
   planGeo = { type: 'FeatureCollection', features: feats };
   BL.map.getSource('plan')?.setData(planGeo);
+  planRoutes = [...new Set(o.legs.filter((l) => l.type === 'ride').map((l) => l.route))];
   dimNetwork(true);
   if (!fit) return;
   const bb = new maplibregl.LngLatBounds();
   for (const f of feats) (f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.coordinates).forEach((c) => bb.extend(c));
   BL.map.fitBounds(bb, { padding: { top: 70, bottom: 70, left: innerWidth > 700 ? 380 : 40, right: innerWidth > 700 ? 380 : 40 }, maxZoom: 16, pitch: BL.state.d3 ? 50 : 0 });
 }
+/* Pendant un itinéraire : on ne montre que les lignes empruntées (et leurs véhicules),
+   en léger retrait pour que le trajet ressorte. */
+let planRoutes = [];
 function dimNetwork(on) {
   const m = BL.map, dark = BL.state.theme === 'dark';
+  BL.state.planRoutes = on ? planRoutes : null;
+  BL.applyFilters?.();
   const base = { 'lines-bus': dark ? 0.35 : 0.45, 'lines-bato': 0.8, 'lines-tram': 1, 'lines-tram-casing': 1 };
-  for (const [id, op] of Object.entries(base)) if (m.getLayer(id)) m.setPaintProperty(id, 'line-opacity', on ? op * 0.25 : op);
+  for (const [id, op] of Object.entries(base)) if (m.getLayer(id)) m.setPaintProperty(id, 'line-opacity', on ? Math.max(op, 0.5) * 0.55 : op);
 }
 function clearPlan() { planGeo = EMPTY; BL.map.getSource('plan')?.setData(EMPTY); dimNetwork(false); }
 
